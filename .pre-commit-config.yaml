@@ -1,0 +1,26 @@
+---
+# Install the hooks with: .venv/bin/pre-commit install
+repos:
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+
+  - repo: https://github.com/ansible/ansible-lint
+    rev: v26.11.1
+    hooks:
+      - id: ansible-lint
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: local
+    hooks:
+      - id: check-vault-encrypted
+        name: check vault files are encrypted
+        entry: scripts/check-vault-encrypted.sh
+        language: script
+        pass_filenames: false
+        always_run: true

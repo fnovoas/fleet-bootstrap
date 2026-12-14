@@ -1,0 +1,24 @@
+# Python / tooling
+.venv/
+.cache/
+.ansible/
+__pycache__/
+*.pyc
+
+# Build output (.deb staging and artifacts)
+dist/
+build/
+
+# Health check reports (generated)
+reports/*
+!reports/.gitkeep
+
+# Ansible
+*.retry
+
+# Secrets: never commit these
+.vault-pass*
+*.pem
+id_*
+!id_*.pub
+.envrc

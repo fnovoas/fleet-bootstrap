@@ -1,0 +1,14 @@
+---
+# Collections used by the roles and playbooks.
+# Installed by `make deps`, by CI, and by AWX on every project sync.
+# Versions are the latest on Galaxy as of 2026-12-10. Compatibility with the
+# AWX 24.6.1 default execution environment (awx-ee) is verified once AWX is deployed.
+collections:
+  - name: community.general
+    version: "14.1.0"
+  - name: ansible.posix
+    version: "2.2.2"
+  - name: community.docker
+    version: "5.4.1"
+  - name: awx.awx
+    version: "24.6.1"
