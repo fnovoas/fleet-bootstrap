@@ -40,7 +40,14 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Install Ansible collections
-        run: ansible-galaxy collection install -r collections/requirements.yml
+        # Galaxy has occasional outages (HTTP 5xx): retry before failing the job.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ansible-galaxy collection install -r collections/requirements.yml && exit 0
+            echo "::warning::ansible-galaxy failed (attempt ${attempt}/5), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: yamllint
         run: yamllint .
@@ -101,7 +108,14 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Install Ansible collections
-        run: ansible-galaxy collection install -r collections/requirements.yml
+        # Galaxy has occasional outages (HTTP 5xx): retry before failing the job.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ansible-galaxy collection install -r collections/requirements.yml && exit 0
+            echo "::warning::ansible-galaxy failed (attempt ${attempt}/5), retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: Run Molecule (converge, idempotence, verify)
         working-directory: roles/${{ matrix.role }}
