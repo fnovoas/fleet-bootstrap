@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    # Never let chronyd adjust the clock of the machine running the tests.
+    chrony_daemon_opts: "-F 1 -x"
+  roles:
+    - role: chrony

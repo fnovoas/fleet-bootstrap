@@ -1,0 +1,6 @@
+{{ ansible_managed | comment }}
+# Options passed to chronyd by /usr/lib/systemd/scripts/chronyd-starter.sh.
+DAEMON_OPTS="{{ chrony_daemon_opts }}"
+
+# In a container the starter adds -x unless this is "yes".
+SYNC_IN_CONTAINER="no"

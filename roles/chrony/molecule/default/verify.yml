@@ -1,0 +1,48 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Collect service facts
+      ansible.builtin.service_facts:
+
+    - name: Check that chrony runs and systemd-timesyncd does not
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['chrony.service'].state == 'running'
+          - ansible_facts.services['chrony.service'].status == 'enabled'
+          - ansible_facts.services['systemd-timesyncd.service'] is not defined
+            or ansible_facts.services['systemd-timesyncd.service'].state != 'running'
+
+    - name: Ask chronyd for its sources
+      ansible.builtin.command: chronyc -n sources
+      register: chrony_verify_sources
+      changed_when: false
+
+    - name: Read the configuration
+      ansible.builtin.slurp:
+        src: /etc/chrony/chrony.conf
+      register: chrony_verify_conf
+
+    - name: Read the daemon options
+      ansible.builtin.slurp:
+        src: /etc/default/chrony
+      register: chrony_verify_default
+
+    - name: Check configuration and options
+      ansible.builtin.assert:
+        that:
+          - "'pool ntp.ubuntu.com iburst maxsources 4' in (chrony_verify_conf.content | b64decode)"
+          - "'makestep 1.0 3' in (chrony_verify_conf.content | b64decode)"
+          - "'DAEMON_OPTS=\"-F 1 -x\"' in (chrony_verify_default.content | b64decode)"
+
+    - name: Read the time zone
+      ansible.builtin.command: readlink -f /etc/localtime
+      register: chrony_verify_tz
+      changed_when: false
+
+    - name: Check the time zone
+      ansible.builtin.assert:
+        that:
+          - chrony_verify_tz.stdout is search('Etc/UTC$|/UTC$')
