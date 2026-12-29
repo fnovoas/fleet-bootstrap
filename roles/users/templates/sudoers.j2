@@ -1,0 +1,2 @@
+{{ ansible_managed | comment }}
+{{ users_sudoers_user }} ALL=(ALL:ALL) {{ 'NOPASSWD: ' if users_sudoers_nopasswd | bool else '' }}ALL

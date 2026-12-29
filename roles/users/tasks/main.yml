@@ -1,0 +1,110 @@
+---
+- name: Refuse to remove a managed account
+  ansible.builtin.assert:
+    that:
+      - users_automation_user not in users_absent
+      - users_absent | intersect(users_admins | map(attribute='name')) | length == 0
+    fail_msg: users_absent must not contain the automation user or an admin from users_admins.
+    quiet: true
+
+- name: Create the SSH login group
+  ansible.builtin.group:
+    name: "{{ users_ssh_group }}"
+    state: present
+
+- name: Create the automation user
+  ansible.builtin.user:
+    name: "{{ users_automation_user }}"
+    comment: "{{ users_automation_comment }}"
+    shell: /bin/bash
+    groups:
+      - "{{ users_ssh_group }}"
+    append: true
+    create_home: true
+    password_lock: "{{ users_lock_passwords }}"
+    state: present
+
+- name: Authorize SSH keys for the automation user
+  ansible.posix.authorized_key:
+    user: "{{ users_automation_user }}"
+    key: "{{ users_automation_ssh_keys | join('\n') }}"
+    exclusive: true
+    state: present
+  when: users_automation_ssh_keys | length > 0
+
+- name: Allow passwordless sudo for the automation user
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "/etc/sudoers.d/{{ users_sudoers_prefix }}{{ users_automation_user }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  vars:
+    users_sudoers_user: "{{ users_automation_user }}"
+    users_sudoers_nopasswd: true
+
+- name: Create admin users
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    comment: "{{ item.comment | default(omit) }}"
+    shell: "{{ item.shell | default('/bin/bash') }}"
+    groups:
+      - "{{ users_ssh_group }}"
+    append: true
+    create_home: true
+    password_lock: "{{ users_lock_passwords }}"
+    state: present
+  loop: "{{ users_admins }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Authorize SSH keys for admin users
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ item.ssh_keys | join('\n') }}"
+    exclusive: true
+    state: present
+  loop: "{{ users_admins | selectattr('ssh_keys', 'defined') | selectattr('ssh_keys') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Configure sudo for admin users
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "/etc/sudoers.d/{{ users_sudoers_prefix }}{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  vars:
+    users_sudoers_user: "{{ item.name }}"
+    users_sudoers_nopasswd: "{{ item.sudo_nopasswd | default(true) }}"
+  loop: "{{ users_admins }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the local account database
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Add existing accounts to the SSH login group
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups:
+      - "{{ users_ssh_group }}"
+    append: true
+  loop: "{{ users_extra_ssh_members | select('in', ansible_facts.getent_passwd) | list }}"
+
+- name: Remove absent users
+  ansible.builtin.user:
+    name: "{{ item }}"
+    state: absent
+    remove: true
+  loop: "{{ users_absent }}"
+
+- name: Remove sudoers drop-ins of absent users
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ users_sudoers_prefix }}{{ item }}"
+    state: absent
+  loop: "{{ users_absent }}"

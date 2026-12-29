@@ -1,0 +1,30 @@
+---
+# Group whose members are allowed to log in over SSH (sshd AllowGroups).
+users_ssh_group: sshusers
+
+# Automation account used by Ansible from the laptop and by AWX.
+users_automation_user: ansible
+users_automation_comment: Ansible automation
+# Public keys authorized for the automation account. Managed exclusively:
+# keys not in this list are removed. Left untouched while the list is empty.
+users_automation_ssh_keys: []
+
+# Human administrators. Each item:
+#   name: alice                   (required)
+#   comment: Alice Example
+#   shell: /bin/bash
+#   ssh_keys: ["ssh-ed25519 AAAA... alice@laptop"]   (managed exclusively)
+#   sudo_nopasswd: true           (false: sudo asks for a password)
+users_admins: []
+
+# Accounts to remove, together with their home directory and sudoers drop-in.
+users_absent: []
+
+# Existing accounts to add to users_ssh_group (never created by this role).
+users_extra_ssh_members: []
+
+# Lock the password of every managed account (SSH stays key-only).
+users_lock_passwords: true
+
+# Prefix of the drop-in files written to /etc/sudoers.d/.
+users_sudoers_prefix: 90-fleet-
