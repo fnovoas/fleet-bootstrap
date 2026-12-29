@@ -1,0 +1,15 @@
+---
+- name: Baseline for all managed hosts
+  hosts: fleet:awx
+  become: true
+  roles:
+    - role: users
+    - role: ssh_hardening
+    - role: ufw
+    - role: chrony
+
+- name: Web tier
+  hosts: fleet
+  become: true
+  roles:
+    - role: nginx

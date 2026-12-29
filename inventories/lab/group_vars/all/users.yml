@@ -1,0 +1,17 @@
+---
+# Accounts on every managed host. Public keys only; private keys never leave the laptop.
+users_automation_user: ansible
+users_automation_ssh_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICjRfAdQ/AxPI/bb5/lL6grGgWK8uAAsjzUhSOQUfXgi ansible@fleet-bootstrap
+
+users_admins:
+  - name: fnovoas
+    comment: Fleet administrator
+    shell: /bin/bash
+    ssh_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOofF3KMVBSqnByo9xDRtY3vcHuR5c9Cy7mwHHrYKvfW fnovoas
+    sudo_nopasswd: true
+
+# Keeps 'multipass shell' working (still key-only).
+users_extra_ssh_members:
+  - ubuntu

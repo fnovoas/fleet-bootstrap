@@ -1,0 +1,7 @@
+---
+# Group whose members may log in over SSH. Shared by the users and ssh_hardening roles.
+fleet_ssh_group: sshusers
+
+users_ssh_group: "{{ fleet_ssh_group }}"
+ssh_hardening_allow_groups:
+  - "{{ fleet_ssh_group }}"
