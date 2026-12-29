@@ -1,0 +1,66 @@
+---
+argument_specs:
+  main:
+    short_description: Manage the SSH login group, the automation user and admin users
+    options:
+      users_ssh_group:
+        type: str
+        default: sshusers
+        description: Group whose members may log in over SSH.
+      users_automation_user:
+        type: str
+        default: ansible
+        description: Name of the automation account.
+      users_automation_comment:
+        type: str
+        default: Ansible automation
+        description: GECOS comment of the automation account.
+      users_automation_ssh_keys:
+        type: list
+        elements: str
+        default: []
+        description: Public keys of the automation account (managed exclusively).
+      users_admins:
+        type: list
+        elements: dict
+        default: []
+        description: Human administrators.
+        options:
+          name:
+            type: str
+            required: true
+            description: Account name.
+          comment:
+            type: str
+            description: GECOS comment.
+          shell:
+            type: str
+            default: /bin/bash
+            description: Login shell.
+          ssh_keys:
+            type: list
+            elements: str
+            default: []
+            description: Public keys (managed exclusively).
+          sudo_nopasswd:
+            type: bool
+            default: true
+            description: Passwordless sudo when true; sudo asks for a password otherwise.
+      users_absent:
+        type: list
+        elements: str
+        default: []
+        description: Accounts to remove with their home directory.
+      users_extra_ssh_members:
+        type: list
+        elements: str
+        default: []
+        description: Existing accounts added to the SSH login group (never created).
+      users_lock_passwords:
+        type: bool
+        default: true
+        description: Lock the password of every managed account.
+      users_sudoers_prefix:
+        type: str
+        default: 90-fleet-
+        description: Prefix of the files written to /etc/sudoers.d/.

@@ -1,0 +1,21 @@
+{{ ansible_managed | comment }}
+confdir /etc/chrony/conf.d
+
+{% for pool in chrony_pools %}
+pool {{ pool }}
+{% endfor %}
+
+# Servers learned from DHCP and extra sources dropped in by other tools.
+sourcedir /run/chrony-dhcp
+sourcedir /etc/chrony/sources.d
+
+keyfile /etc/chrony/chrony.keys
+driftfile /var/lib/chrony/chrony.drift
+ntsdumpdir /var/lib/chrony
+logdir /var/log/chrony
+maxupdateskew 100.0
+{% if chrony_rtcsync %}
+rtcsync
+{% endif %}
+makestep {{ chrony_makestep }}
+leapsectz right/UTC

@@ -1,0 +1,28 @@
+---
+argument_specs:
+  main:
+    short_description: Configure time synchronization with chrony
+    options:
+      chrony_pools:
+        type: list
+        elements: str
+        default:
+          - ntp.ubuntu.com iburst maxsources 4
+          - 0.ubuntu.pool.ntp.org iburst maxsources 2
+        description: NTP pools, one "pool" directive each.
+      chrony_makestep:
+        type: str
+        default: "1.0 3"
+        description: Arguments of the makestep directive.
+      chrony_rtcsync:
+        type: bool
+        default: true
+        description: Enable the rtcsync directive.
+      chrony_timezone:
+        type: str
+        default: Etc/UTC
+        description: System time zone.
+      chrony_daemon_opts:
+        type: str
+        default: "-F 1"
+        description: chronyd options (DAEMON_OPTS in /etc/default/chrony).

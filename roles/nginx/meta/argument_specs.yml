@@ -1,0 +1,38 @@
+---
+argument_specs:
+  main:
+    short_description: Install nginx under systemd with a static site and /healthz
+    options:
+      nginx_listen_port:
+        type: int
+        default: 80
+        description: HTTP port.
+      nginx_listen_ipv6:
+        type: bool
+        default: true
+        description: Also listen on IPv6.
+      nginx_server_name:
+        type: str
+        default: "{{ inventory_hostname }}"
+        description: server_name of the site.
+      nginx_site_title:
+        type: str
+        default: Fleet Bootstrap
+        description: Title shown on the index page.
+      nginx_web_root:
+        type: path
+        default: /var/www/fleet
+        description: Document root.
+      nginx_systemd_restart:
+        type: str
+        default: on-failure
+        choices: ["no", always, on-success, on-failure, on-abnormal, on-abort, on-watchdog]
+        description: Restart= of nginx.service.
+      nginx_systemd_restart_sec:
+        type: str
+        default: 5s
+        description: RestartSec= of nginx.service.
+      nginx_limit_nofile:
+        type: int
+        default: 65535
+        description: LimitNOFILE= of nginx.service.

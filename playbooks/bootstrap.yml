@@ -1,0 +1,8 @@
+---
+# First run against fresh VMs, connecting as the cloud-init 'ubuntu' user with the
+# personal key (make bootstrap). Afterwards every playbook connects as 'ansible'.
+- name: Create the automation and admin accounts
+  hosts: all
+  become: true
+  roles:
+    - role: users

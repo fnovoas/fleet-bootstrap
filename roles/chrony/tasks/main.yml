@@ -1,0 +1,40 @@
+---
+- name: Install chrony
+  ansible.builtin.apt:
+    name: chrony
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Remove systemd-timesyncd
+  ansible.builtin.apt:
+    name: systemd-timesyncd
+    state: absent
+
+- name: Configure chrony
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart chrony
+
+- name: Set chronyd options
+  ansible.builtin.template:
+    src: chrony.default.j2
+    dest: /etc/default/chrony
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart chrony
+
+- name: Set the time zone
+  community.general.timezone:
+    name: "{{ chrony_timezone }}"
+
+- name: Enable and start chrony
+  ansible.builtin.systemd_service:
+    name: chrony
+    enabled: true
+    state: started

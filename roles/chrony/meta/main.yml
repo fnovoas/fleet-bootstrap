@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: chrony
+  namespace: fnovoas
+  author: fnovoas
+  description: Time synchronization with chrony (replaces systemd-timesyncd)
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - ntp
+    - chrony
+    - time
+dependencies: []

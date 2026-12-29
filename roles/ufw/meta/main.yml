@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: ufw
+  namespace: fnovoas
+  author: fnovoas
+  description: UFW firewall with default-deny inbound and SSH allowed before enabling
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - firewall
+    - ufw
+    - security
+dependencies: []

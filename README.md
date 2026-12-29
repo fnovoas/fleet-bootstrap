@@ -28,7 +28,14 @@ cd fleet-bootstrap
 make venv deps keys   # Python tooling, Ansible collections, automation SSH key
 make vault-pass       # random Ansible Vault password in ~/.config/fleet-bootstrap/vault-pass
 make lint
+
+make lab-up           # 4 Multipass VMs (fleet-01..03, awx-01) + inventories/lab/hosts.yml
+make bootstrap        # first run as 'ubuntu' with your personal key: creates the accounts
+make provision        # full baseline; a second run reports changed=0
 ```
+
+`make bootstrap` uses `~/.ssh/id_ed25519` (override with `PERSONAL_SSH_KEY=...`). If that
+key has a passphrase, load it into your agent first with `ssh-add`.
 
 Run `make help` to list all targets. Laptop-only paths (SSH key, vault password file) are
 passed to Ansible through environment variables exported by the `Makefile`, never through

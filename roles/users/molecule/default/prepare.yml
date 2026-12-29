@@ -1,0 +1,18 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+    - name: Create an account that the role must remove
+      ansible.builtin.user:
+        name: olduser
+        create_home: true
+        state: present
+
+    - name: Give the old account a sudoers drop-in
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/90-fleet-olduser
+        content: "olduser ALL=(ALL:ALL) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: "0440"

@@ -1,0 +1,6 @@
+---
+- name: Restart the chrony service
+  ansible.builtin.systemd_service:
+    name: chrony
+    state: restarted
+  listen: Restart chrony

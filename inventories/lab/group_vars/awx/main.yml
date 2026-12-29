@@ -1,0 +1,15 @@
+---
+# k3s needs the API and NodePort reachable from the lab, and pod/service traffic allowed.
+ufw_rules:
+  - port: "6443"
+    proto: tcp
+    from_ip: "{{ fleet_mgmt_cidr }}"
+    comment: k3s API
+  - port: "30080"
+    proto: tcp
+    from_ip: "{{ fleet_mgmt_cidr }}"
+    comment: AWX NodePort
+  - from_ip: 10.42.0.0/16
+    comment: k3s pods
+  - from_ip: 10.43.0.0/16
+    comment: k3s services

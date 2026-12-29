@@ -1,0 +1,31 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Dump the effective sshd configuration
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: ssh_hardening_verify_sshd
+      changed_when: false
+
+    - name: Check the effective settings
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in ssh_hardening_verify_sshd.stdout_lines"
+          - "'permitrootlogin no' in ssh_hardening_verify_sshd.stdout_lines"
+          - "'kbdinteractiveauthentication no' in ssh_hardening_verify_sshd.stdout_lines"
+          - "'allowgroups sshusers' in ssh_hardening_verify_sshd.stdout_lines"
+          - "'authenticationmethods publickey' in ssh_hardening_verify_sshd.stdout_lines"
+          - "'x11forwarding no' in ssh_hardening_verify_sshd.stdout_lines"
+          - "'maxauthtries 3' in ssh_hardening_verify_sshd.stdout_lines"
+
+    - name: Read the cloud-init drop-in
+      ansible.builtin.slurp:
+        src: /etc/ssh/sshd_config.d/50-cloud-init.conf
+      register: ssh_hardening_verify_cloud_init
+
+    - name: Check that cloud-init no longer enables passwords
+      ansible.builtin.assert:
+        that:
+          - "'PasswordAuthentication yes' not in (ssh_hardening_verify_cloud_init.content | b64decode)"

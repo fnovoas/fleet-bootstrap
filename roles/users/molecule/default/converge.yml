@@ -1,0 +1,22 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    users_automation_ssh_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkqmyFF5SPD45ChfXOnNryruqJ0K5LjF69rlFly6EAl molecule@test
+    users_admins:
+      - name: alice
+        comment: Alice Admin
+        ssh_keys:
+          - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILAUa8Kg9JVhpj43c+bnO+oxzDckbae55UznADNnPjbX molecule-admin@test
+        sudo_nopasswd: true
+      - name: bob
+        sudo_nopasswd: false
+    users_extra_ssh_members:
+      - ubuntu
+      - doesnotexist
+    users_absent:
+      - olduser
+  roles:
+    - role: users

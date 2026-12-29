@@ -1,0 +1,89 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Read the group database
+      ansible.builtin.getent:
+        database: group
+        key: sshusers
+
+    - name: Check the SSH login group members
+      ansible.builtin.assert:
+        that:
+          - "'ansible' in members"
+          - "'alice' in members"
+          - "'bob' in members"
+          - "'ubuntu' in members"
+      vars:
+        members: "{{ ansible_facts.getent_group.sshusers[2].split(',') }}"
+
+    - name: Read the account database
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Check created, kept and removed accounts
+      ansible.builtin.assert:
+        that:
+          - "'ansible' in ansible_facts.getent_passwd"
+          - "'alice' in ansible_facts.getent_passwd"
+          - "'olduser' not in ansible_facts.getent_passwd"
+          - "'doesnotexist' not in ansible_facts.getent_passwd"
+
+    - name: Read the shadow entry of the automation user
+      ansible.builtin.getent:
+        database: shadow
+        key: ansible
+
+    - name: Check that the automation user password is locked
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.getent_shadow.ansible[0] is match('!')
+
+    - name: List sudo rights of the automation user
+      ansible.builtin.command: sudo -l -U ansible
+      register: users_verify_sudo_ansible
+      changed_when: false
+
+    - name: List sudo rights of bob
+      ansible.builtin.command: sudo -l -U bob
+      register: users_verify_sudo_bob
+      changed_when: false
+
+    - name: Check sudo rights
+      ansible.builtin.assert:
+        that:
+          - "'NOPASSWD: ALL' in users_verify_sudo_ansible.stdout"
+          - "'NOPASSWD' not in users_verify_sudo_bob.stdout"
+          - "'(ALL : ALL) ALL' in users_verify_sudo_bob.stdout"
+
+    - name: Stat the sudoers drop-ins
+      ansible.builtin.stat:
+        path: "/etc/sudoers.d/90-fleet-{{ item }}"
+      register: users_verify_dropins
+      loop: [ansible, alice, bob, olduser]
+
+    - name: Check drop-in permissions
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists == (item.item != 'olduser')
+          - not item.stat.exists or item.stat.mode == '0440'
+        quiet: true
+      loop: "{{ users_verify_dropins.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Validate the whole sudoers configuration
+      ansible.builtin.command: visudo -c
+      changed_when: false
+
+    - name: Read the authorized keys of the automation user
+      ansible.builtin.slurp:
+        src: /home/ansible/.ssh/authorized_keys
+      register: users_verify_ansible_keys
+
+    - name: Check the authorized key
+      ansible.builtin.assert:
+        that:
+          - "'molecule@test' in (users_verify_ansible_keys.content | b64decode)"
