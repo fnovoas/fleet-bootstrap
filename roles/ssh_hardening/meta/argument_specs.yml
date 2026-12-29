@@ -1,0 +1,56 @@
+---
+argument_specs:
+  main:
+    short_description: Harden the OpenSSH server for key-only access
+    options:
+      ssh_hardening_port:
+        type: int
+        default: 22
+        choices: [22]
+        description: SSH port. Only 22 is supported (socket activation on Ubuntu 24.04).
+      ssh_hardening_allow_groups:
+        type: list
+        elements: str
+        default: [sshusers]
+        description: Groups allowed to log in (AllowGroups).
+      ssh_hardening_permit_root_login:
+        type: str
+        default: "no"
+        choices: ["no", prohibit-password]
+        description: PermitRootLogin value.
+      ssh_hardening_password_authentication:
+        type: bool
+        default: false
+        description: PasswordAuthentication.
+      ssh_hardening_x11_forwarding:
+        type: bool
+        default: false
+        description: X11Forwarding.
+      ssh_hardening_max_auth_tries:
+        type: int
+        default: 3
+        description: MaxAuthTries.
+      ssh_hardening_login_grace_time:
+        type: int
+        default: 30
+        description: LoginGraceTime in seconds.
+      ssh_hardening_client_alive_interval:
+        type: int
+        default: 300
+        description: ClientAliveInterval in seconds.
+      ssh_hardening_client_alive_count_max:
+        type: int
+        default: 2
+        description: ClientAliveCountMax.
+      ssh_hardening_extra_options:
+        type: dict
+        default: {}
+        description: Extra sshd options appended to the drop-in.
+      ssh_hardening_dropin:
+        type: path
+        default: /etc/ssh/sshd_config.d/10-fleet-hardening.conf
+        description: Path of the drop-in; must sort before 50-cloud-init.conf.
+      ssh_hardening_require_authorized_keys:
+        type: bool
+        default: true
+        description: Fail unless an allowed user has an authorized_keys file.

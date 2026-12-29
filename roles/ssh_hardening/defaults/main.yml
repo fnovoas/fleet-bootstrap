@@ -1,0 +1,27 @@
+---
+# SSH port. Ubuntu 24.04 uses socket activation (ssh.socket), so the port is not
+# set in sshd_config; only 22 is supported by this role.
+ssh_hardening_port: 22
+
+# Only members of these groups may log in.
+ssh_hardening_allow_groups:
+  - sshusers
+
+ssh_hardening_permit_root_login: "no"
+ssh_hardening_password_authentication: false
+ssh_hardening_x11_forwarding: false
+ssh_hardening_max_auth_tries: 3
+ssh_hardening_login_grace_time: 30
+ssh_hardening_client_alive_interval: 300
+ssh_hardening_client_alive_count_max: 2
+
+# Extra sshd options appended to the drop-in, e.g. { MaxSessions: 4 }.
+ssh_hardening_extra_options: {}
+
+# Drop-in path. sshd keeps the first value it reads and loads drop-ins in lexical
+# order, so this file must sort before 50-cloud-init.conf.
+ssh_hardening_dropin: /etc/ssh/sshd_config.d/10-fleet-hardening.conf
+
+# Fail before touching sshd unless a member of ssh_hardening_allow_groups has an
+# authorized_keys file (protection against locking yourself out).
+ssh_hardening_require_authorized_keys: true

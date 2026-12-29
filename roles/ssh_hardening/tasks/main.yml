@@ -1,0 +1,90 @@
+---
+- name: Check the SSH port
+  ansible.builtin.assert:
+    that:
+      - ssh_hardening_port | int == 22
+    fail_msg: Only port 22 is supported (Ubuntu 24.04 listens through ssh.socket).
+    quiet: true
+
+- name: Install the OpenSSH server
+  ansible.builtin.apt:
+    name: openssh-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Look for users allowed to log in with a key
+  when: ssh_hardening_require_authorized_keys
+  block:
+    - name: Read the group database
+      ansible.builtin.getent:
+        database: group
+
+    - name: Read the account database
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: List members of the allowed groups
+      ansible.builtin.set_fact:
+        ssh_hardening_login_users: >-
+          {{ ssh_hardening_allow_groups
+             | select('in', ansible_facts.getent_group)
+             | map('extract', ansible_facts.getent_group)
+             | map(attribute=2)
+             | map('split', ',')
+             | flatten
+             | select
+             | select('in', ansible_facts.getent_passwd)
+             | unique }}
+
+    - name: Stat authorized_keys of allowed users
+      ansible.builtin.stat:
+        path: "{{ ansible_facts.getent_passwd[item][4] }}/.ssh/authorized_keys"
+      register: ssh_hardening_keys
+      loop: "{{ ssh_hardening_login_users }}"
+
+    - name: Refuse to lock everybody out
+      ansible.builtin.assert:
+        that:
+          - ssh_hardening_keys.results
+            | selectattr('stat.exists')
+            | selectattr('stat.size', 'gt', 0)
+            | list | length > 0
+        fail_msg: >-
+          No member of {{ ssh_hardening_allow_groups | join(', ') }} has an authorized_keys
+          file. Run the users role first.
+        quiet: true
+
+# sshd -t needs this directory. With socket activation it only exists while
+# ssh.service runs, so it can be missing before the first connection.
+- name: Ensure the sshd privilege separation directory exists
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the hardening drop-in
+  ansible.builtin.template:
+    src: hardening.conf.j2
+    dest: "{{ ssh_hardening_dropin }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh
+
+- name: Check for the cloud-init drop-in
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config.d/50-cloud-init.conf
+  register: ssh_hardening_cloud_init
+
+- name: Disable password authentication in the cloud-init drop-in
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config.d/50-cloud-init.conf
+    regexp: '^\s*PasswordAuthentication\s+yes'
+    line: PasswordAuthentication no
+    backrefs: true
+  when: ssh_hardening_cloud_init.stat.exists
+  notify: Reload ssh

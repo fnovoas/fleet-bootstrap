@@ -1,0 +1,34 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+    - name: Install the OpenSSH server
+      ansible.builtin.apt:
+        name: openssh-server
+        state: present
+        update_cache: true
+
+    - name: Create the SSH login group
+      ansible.builtin.group:
+        name: sshusers
+        state: present
+
+    - name: Create a user allowed to log in
+      ansible.builtin.user:
+        name: ansible
+        groups: [sshusers]
+        append: true
+
+    - name: Authorize a key for that user
+      ansible.posix.authorized_key:
+        user: ansible
+        key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMkqmyFF5SPD45ChfXOnNryruqJ0K5LjF69rlFly6EAl molecule@test
+
+    - name: Simulate the cloud-init drop-in that enables passwords
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/50-cloud-init.conf
+        content: "PasswordAuthentication yes\n"
+        owner: root
+        group: root
+        mode: "0600"

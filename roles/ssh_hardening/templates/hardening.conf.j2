@@ -1,0 +1,17 @@
+{{ ansible_managed | comment }}
+# Key-only SSH. sshd keeps the first value it reads for each option.
+PermitRootLogin {{ ssh_hardening_permit_root_login }}
+PasswordAuthentication {{ 'yes' if ssh_hardening_password_authentication else 'no' }}
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PermitEmptyPasswords no
+X11Forwarding {{ 'yes' if ssh_hardening_x11_forwarding else 'no' }}
+MaxAuthTries {{ ssh_hardening_max_auth_tries }}
+LoginGraceTime {{ ssh_hardening_login_grace_time }}
+ClientAliveInterval {{ ssh_hardening_client_alive_interval }}
+ClientAliveCountMax {{ ssh_hardening_client_alive_count_max }}
+AllowGroups {{ ssh_hardening_allow_groups | join(' ') }}
+{% for key, value in ssh_hardening_extra_options | dictsort %}
+{{ key }} {{ value }}
+{% endfor %}
