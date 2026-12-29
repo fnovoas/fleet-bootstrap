@@ -1,5 +1,8 @@
 # Fleet Bootstrap – Ansible Server Provisioning & Health Checks
 
+[![CI](https://github.com/fnovoas/fleet-bootstrap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fnovoas/fleet-bootstrap/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Idempotent Ansible roles that take Ubuntu Server 24.04 hosts from a fresh install to a
 production-ready baseline from one inventory (users and sudo, key-only SSH, UFW, chrony,
 Nginx under systemd). The project also includes a health check packaged as a versioned
