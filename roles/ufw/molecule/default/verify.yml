@@ -1,0 +1,35 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Read the firewall status
+      ansible.builtin.command: ufw status verbose
+      register: ufw_verify_ufw
+      changed_when: false
+
+    - name: Show the firewall status
+      ansible.builtin.debug:
+        var: ufw_verify_ufw.stdout_lines
+
+    - name: Check policies and rules
+      ansible.builtin.assert:
+        that:
+          - "'Status: active' in ufw_verify_ufw.stdout"
+          - "'Default: deny (incoming), allow (outgoing)' in ufw_verify_ufw.stdout"
+          - "'Logging: on (low)' in ufw_verify_ufw.stdout"
+          - ufw_verify_ufw.stdout is search('22/tcp\s+ALLOW IN\s+10\.99\.0\.0/24')
+          - ufw_verify_ufw.stdout is search('22/tcp\s+LIMIT IN\s+Anywhere')
+          - ufw_verify_ufw.stdout is search('80/tcp\s+ALLOW IN\s+Anywhere')
+          - ufw_verify_ufw.stdout is search('Anywhere\s+ALLOW IN\s+10\.42\.0\.0/16')
+
+    - name: List numbered rules
+      ansible.builtin.command: ufw status numbered
+      register: ufw_verify_numbered
+      changed_when: false
+
+    - name: Check that the management rule comes before the rate limit
+      ansible.builtin.assert:
+        that:
+          - ufw_verify_numbered.stdout is search('\[ ?1\] 22/tcp\s+ALLOW IN\s+10\.99\.0\.0/24')

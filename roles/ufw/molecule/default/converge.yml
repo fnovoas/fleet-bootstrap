@@ -1,0 +1,14 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    fleet_mgmt_cidr: 10.99.0.0/24
+    ufw_rules:
+      - port: "80"
+        proto: tcp
+        comment: HTTP
+      - from_ip: 10.42.0.0/16
+        comment: pods
+  roles:
+    - role: ufw

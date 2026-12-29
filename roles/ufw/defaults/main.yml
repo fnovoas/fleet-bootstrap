@@ -1,0 +1,23 @@
+---
+ufw_default_incoming: deny
+ufw_default_outgoing: allow
+ufw_logging: low
+
+# SSH from this subnet is always allowed without rate limiting (Ansible, AWX).
+# Empty: no management rule.
+ufw_mgmt_cidr: "{{ fleet_mgmt_cidr | default('') }}"
+ufw_ssh_port: 22
+# true: 'limit' SSH from any other source (6 connections in 30 s per IP);
+# false: plain 'allow'.
+ufw_ssh_limit: true
+
+# Extra rules, applied after the SSH rules. Each item:
+#   rule: allow | deny | limit | reject   (default: allow)
+#   port: "80"                            (omit for all ports)
+#   proto: tcp | udp | any                (default: any)
+#   from_ip: 10.0.0.0/24                  (default: any)
+#   comment: HTTP
+ufw_rules: []
+
+# Enable the firewall. Rules are written either way.
+ufw_enable: true

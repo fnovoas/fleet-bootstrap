@@ -1,0 +1,55 @@
+---
+# Order matters to avoid a lockout: SSH is allowed before the firewall is enabled.
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set the default incoming policy
+  community.general.ufw:
+    direction: incoming
+    default: "{{ ufw_default_incoming }}"
+
+- name: Set the default outgoing policy
+  community.general.ufw:
+    direction: outgoing
+    default: "{{ ufw_default_outgoing }}"
+
+- name: Set the logging level
+  community.general.ufw:
+    logging: "{{ ufw_logging }}"
+
+# Must come before the 'limit' rule: ufw applies the first matching rule.
+- name: Allow SSH from the management subnet
+  community.general.ufw:
+    rule: allow
+    port: "{{ ufw_ssh_port | string }}"
+    proto: tcp
+    from_ip: "{{ ufw_mgmt_cidr }}"
+    comment: SSH from management subnet
+  when: ufw_mgmt_cidr | length > 0
+
+- name: Allow SSH from anywhere
+  community.general.ufw:
+    rule: "{{ 'limit' if ufw_ssh_limit else 'allow' }}"
+    port: "{{ ufw_ssh_port | string }}"
+    proto: tcp
+    comment: SSH
+
+- name: Apply extra rules
+  community.general.ufw:
+    rule: "{{ item.rule | default('allow') }}"
+    port: "{{ item.port | default(omit) }}"
+    proto: "{{ item.proto | default(omit) }}"
+    from_ip: "{{ item.from_ip | default('any') }}"
+    comment: "{{ item.comment | default(omit) }}"
+  loop: "{{ ufw_rules }}"
+  loop_control:
+    label: "{{ item.comment | default(item.port | default('all') ~ ' from ' ~ item.from_ip | default('any')) }}"
+
+- name: Enable the firewall
+  community.general.ufw:
+    state: enabled
+  when: ufw_enable

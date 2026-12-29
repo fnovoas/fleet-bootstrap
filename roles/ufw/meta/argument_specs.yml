@@ -1,0 +1,61 @@
+---
+argument_specs:
+  main:
+    short_description: Configure the UFW firewall
+    options:
+      ufw_default_incoming:
+        type: str
+        default: deny
+        choices: [allow, deny, reject]
+        description: Default policy for incoming traffic.
+      ufw_default_outgoing:
+        type: str
+        default: allow
+        choices: [allow, deny, reject]
+        description: Default policy for outgoing traffic.
+      ufw_logging:
+        type: str
+        default: low
+        choices: ["on", "off", low, medium, high, full]
+        description: UFW logging level.
+      ufw_mgmt_cidr:
+        type: str
+        default: ""
+        description: Subnet allowed to reach SSH without rate limiting (empty for none).
+      ufw_ssh_port:
+        type: int
+        default: 22
+        description: SSH port.
+      ufw_ssh_limit:
+        type: bool
+        default: true
+        description: Rate-limit SSH from other sources instead of allowing it.
+      ufw_rules:
+        type: list
+        elements: dict
+        default: []
+        description: Extra rules applied after the SSH rules.
+        options:
+          rule:
+            type: str
+            default: allow
+            choices: [allow, deny, limit, reject]
+            description: Rule action.
+          port:
+            type: str
+            description: Destination port or range (all ports if omitted).
+          proto:
+            type: str
+            choices: [tcp, udp, any]
+            description: Protocol.
+          from_ip:
+            type: str
+            default: any
+            description: Source address or subnet.
+          comment:
+            type: str
+            description: Rule comment.
+      ufw_enable:
+        type: bool
+        default: true
+        description: Enable the firewall after writing the rules.
