@@ -1,0 +1,51 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Query the health endpoint
+      ansible.builtin.uri:
+        url: http://localhost/healthz
+        return_content: true
+      register: nginx_verify_healthz
+
+    - name: Query the index page
+      ansible.builtin.uri:
+        url: http://localhost/
+        return_content: true
+      register: nginx_verify_index
+
+    - name: Check the responses
+      ansible.builtin.assert:
+        that:
+          - nginx_verify_healthz.content == "ok\n"
+          - "'Fleet Bootstrap' in nginx_verify_index.content"
+          - "'nginx/' not in (nginx_verify_index.server | default(''))"
+
+    - name: Read the nginx unit properties
+      ansible.builtin.systemd_service:
+        name: nginx
+      register: nginx_verify_unit
+
+    - name: Check that systemd manages nginx with the restart policy
+      ansible.builtin.assert:
+        that:
+          - nginx_verify_unit.status.Restart == 'on-failure'
+          - nginx_verify_unit.status.LimitNOFILE == '65535'
+          - nginx_verify_unit.status.ActiveState == 'active'
+          - nginx_verify_unit.status.UnitFileState == 'enabled'
+
+    - name: Validate the nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Check that the default site is disabled
+      ansible.builtin.stat:
+        path: /etc/nginx/sites-enabled/default
+      register: nginx_verify_default_site
+
+    - name: Assert the default site is gone
+      ansible.builtin.assert:
+        that:
+          - not nginx_verify_default_site.stat.exists

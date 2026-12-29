@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: nginx
+  namespace: fnovoas
+  author: fnovoas
+  description: Nginx managed by systemd with a restart policy and a health endpoint
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - nginx
+    - web
+    - systemd
+dependencies: []

@@ -1,0 +1,12 @@
+---
+nginx_listen_port: 80
+# Also listen on [::]. Disable on hosts without IPv6.
+nginx_listen_ipv6: true
+nginx_server_name: "{{ inventory_hostname }}"
+nginx_site_title: Fleet Bootstrap
+nginx_web_root: /var/www/fleet
+
+# systemd drop-in for nginx.service.
+nginx_systemd_restart: on-failure
+nginx_systemd_restart_sec: 5s
+nginx_limit_nofile: 65535

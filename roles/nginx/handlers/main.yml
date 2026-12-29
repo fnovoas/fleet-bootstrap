@@ -1,0 +1,21 @@
+---
+# Handlers run in the order they are defined here: validate first.
+- name: Validate nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  listen:
+    - Restart nginx
+    - Reload nginx
+
+- name: Restart the nginx service
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: restarted
+    daemon_reload: true
+  listen: Restart nginx
+
+- name: Reload the nginx service
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded
+  listen: Reload nginx

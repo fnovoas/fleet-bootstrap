@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+{{ ansible_managed | comment('xml') }}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ nginx_site_title }} - {{ inventory_hostname }}</title>
+</head>
+<body>
+  <h1>{{ nginx_site_title }}</h1>
+  <p>Served by <strong>{{ inventory_hostname }}</strong>.</p>
+</body>
+</html>
