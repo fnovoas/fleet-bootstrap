@@ -46,11 +46,11 @@ jobs:
           key: collections-${{ hashFiles('collections/requirements.yml') }}
 
       - name: Install Ansible collections
-        # Galaxy has occasional outages (HTTP 5xx): retry before failing the job.
+        # Collections are cloned from GitHub: retry transient network errors before failing.
         run: |
           for attempt in 1 2 3 4 5; do
             ansible-galaxy collection install -r collections/requirements.yml && exit 0
-            echo "::warning::ansible-galaxy failed (attempt ${attempt}/5), retrying in $((attempt * 15))s"
+            echo "::warning::collection install failed (attempt ${attempt}/5), retrying in $((attempt * 15))s"
             sleep $((attempt * 15))
           done
           exit 1
@@ -120,11 +120,11 @@ jobs:
           key: collections-${{ hashFiles('collections/requirements.yml') }}
 
       - name: Install Ansible collections
-        # Galaxy has occasional outages (HTTP 5xx): retry before failing the job.
+        # Collections are cloned from GitHub: retry transient network errors before failing.
         run: |
           for attempt in 1 2 3 4 5; do
             ansible-galaxy collection install -r collections/requirements.yml && exit 0
-            echo "::warning::ansible-galaxy failed (attempt ${attempt}/5), retrying in $((attempt * 15))s"
+            echo "::warning::collection install failed (attempt ${attempt}/5), retrying in $((attempt * 15))s"
             sleep $((attempt * 15))
           done
           exit 1
