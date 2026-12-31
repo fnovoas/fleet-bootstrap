@@ -1,14 +1,31 @@
 ---
 # Collections used by the roles and playbooks.
-# Installed by `make deps`, by CI, and by AWX on every project sync.
-# Versions are the latest on Galaxy as of 2026-12-10. Compatibility with the
-# AWX 24.6.1 default execution environment (awx-ee) is verified once AWX is deployed.
+# Installed by `make deps`, by CI (and Molecule's dependency step), and by AWX on
+# every project sync.
+#
+# Every collection comes straight from its upstream Git repository, pinned to the
+# commit of its release tag, instead of from Ansible Galaxy. See "Ansible
+# collections source" in the README for the reasoning.
+#
+# community.library_inventory_filtering_v1 is a dependency of community.docker.
+# It is listed explicitly so the dependency resolver never falls back to Galaxy.
+#
+# awx.awx (24.6.1) is not listed yet: its Git repository has to be built before it
+# can be installed. It is only needed by the AWX configuration playbook and will be
+# added together with it.
+#
+# Releases checked on 2026-12-10. Compatibility with the AWX 24.6.1 default
+# execution environment (awx-ee) is verified once AWX is deployed.
 collections:
-  - name: community.general
-    version: "14.1.0"
-  - name: ansible.posix
-    version: "2.2.2"
-  - name: community.docker
-    version: "5.4.1"
-  - name: awx.awx
-    version: "24.6.1"
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: cc761228a823927e5e9e85a6d8b0683aa0269ddd  # 14.1.0
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c  # 2.2.2
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: 0d98c821a838b721716fb5de47096df11a92534c  # 5.4.1
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f  # 1.1.5
