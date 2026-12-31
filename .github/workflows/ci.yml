@@ -74,14 +74,46 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install shellcheck
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+      - name: Install shellcheck and bats
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck bats
 
       - name: shellcheck
         run: |
-          mapfile -t scripts < <(git ls-files '*.sh')
+          mapfile -t scripts < <(git ls-files '*.sh' '*.bash' '*.bats')
           shellcheck --version
           shellcheck "${scripts[@]}"
+
+      - name: bats
+        run: bats healthcheck/tests
+
+      - name: Build the .deb package
+        run: packaging/build-deb.sh 0.0.0-ci
+
+      - name: Inspect the package
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+
+      - name: Install and run the package
+        run: |
+          sudo apt-get install -y -qq ./dist/*.deb
+          fleet-healthcheck -V
+          # Exit code 1 (a check failed) is acceptable on the CI runner; 2 and 3 are not.
+          rc=0
+          fleet-healthcheck --json >healthcheck.json || rc=$?
+          python3 -m json.tool healthcheck.json
+          echo "fleet-healthcheck exit code: $rc"
+          [ "$rc" -le 1 ]
+
+      - name: Upload the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: fleet-healthcheck-deb
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
 
   molecule:
     name: molecule (${{ matrix.role }})
