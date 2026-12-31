@@ -1,0 +1,26 @@
+# fleet-healthcheck configuration.
+#
+# KEY=value lines. Values with spaces go in double or single quotes. The file is
+# parsed, never executed: unknown keys or invalid values make fleet-healthcheck
+# exit with code 2.
+
+# Space-separated mount points (or paths) to check, and the maximum usage allowed.
+DISK_MOUNTS="/ /var"
+DISK_MAX_USED_PCT=85
+
+# Minimum available memory, as a percentage of the total.
+MEM_MIN_AVAILABLE_PCT=10
+
+# systemd units that must be active.
+SERVICES="ssh chrony nginx ufw"
+
+# Names that must resolve through both the system resolver (getent) and dig.
+DNS_NAMES="github.com ubuntu.com"
+# Empty: dig uses the system resolver. Otherwise: a single server for dig @SERVER.
+DNS_SERVER=""
+
+# Hosts that must answer ping, how many echo requests to send, and the
+# per-reply timeout in seconds.
+PING_TARGETS="1.1.1.1"
+PING_COUNT=2
+PING_TIMEOUT=2

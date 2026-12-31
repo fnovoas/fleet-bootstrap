@@ -1,0 +1,60 @@
+---
+name: Release
+
+# A pushed tag vX.Y.Z builds fleet-healthcheck_X.Y.Z_all.deb and publishes it,
+# with its SHA256SUMS, as a GitHub release.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install shellcheck and bats
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck bats
+
+      - name: shellcheck
+        run: |
+          mapfile -t scripts < <(git ls-files '*.sh' '*.bash' '*.bats')
+          shellcheck "${scripts[@]}"
+
+      - name: bats
+        run: bats healthcheck/tests
+
+      - name: Build the .deb package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=${VERSION}" >>"$GITHUB_ENV"
+          packaging/build-deb.sh "$VERSION"
+
+      - name: Inspect the package
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          # A SemVer pre-release (vX.Y.Z-rc.1) is published as a pre-release.
+          [[ $VERSION == *-* ]] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/*.deb dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --generate-notes \
+            "${flags[@]}"

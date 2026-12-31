@@ -44,6 +44,75 @@ Run `make help` to list all targets. Laptop-only paths (SSH key, vault password 
 passed to Ansible through environment variables exported by the `Makefile`, never through
 `ansible.cfg` or the inventory, so AWX can run the same repository unchanged.
 
+## Health check
+
+[`healthcheck/healthcheck.sh`](healthcheck/healthcheck.sh) is installed on every host as
+`/usr/bin/fleet-healthcheck` by the `fleet-healthcheck` Debian package. It checks disk
+usage, available memory, systemd services, DNS resolution (`getent` and `dig`) and
+ping reachability. It prints one PASS/FAIL line per check, then a summary.
+
+```text
+$ fleet-healthcheck
+PASS disk:/ used=42% max=85%
+PASS memory available=71% (1398/1967 MiB) min=10%
+PASS service:ssh active
+FAIL service:nginx state=inactive
+PASS dns:github.com getent=140.82.112.4 dig_answers=1
+PASS ping:1.1.1.1 reachable count=2
+RESULT: FAIL (5/6)
+```
+
+```text
+fleet-healthcheck [-c FILE] [--json] [-o FILE] [-q] [-V] [-h]
+  -c FILE   configuration file (default: /etc/fleet-healthcheck/healthcheck.conf)
+  --json    print the result as JSON instead of text
+  -o FILE   also write the result to FILE
+  -q        quiet: print only the summary line (text output only)
+  -V        print the version and exit
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | every check passed |
+| 1 | at least one check failed |
+| 2 | invalid usage or configuration |
+| 3 | a required command is missing |
+
+The configuration file holds `KEY=value` lines (see
+[`healthcheck.conf.example`](healthcheck/healthcheck.conf.example)). It is parsed, not
+sourced, so it can never run commands. Unknown keys and invalid values make
+`fleet-healthcheck` exit with code 2. The package marks it as a conffile, so local edits
+survive upgrades.
+
+Tests use [bats](https://github.com/bats-core/bats-core) with stubbed `df`, `free`,
+`systemctl`, `getent`, `dig` and `ping`, so they run anywhere without touching the host:
+
+```bash
+make test-healthcheck
+```
+
+## Releases
+
+Pushing an annotated tag `vX.Y.Z` runs [`release.yml`](.github/workflows/release.yml).
+It runs shellcheck and the bats tests, builds `fleet-healthcheck_X.Y.Z_all.deb` with
+`dpkg-deb`, and publishes it with a `SHA256SUMS` file as a GitHub release. The package
+version is the tag without the `v`. A tag with a SemVer pre-release suffix
+(`vX.Y.Z-rc.1`) is published as a pre-release.
+
+```bash
+git tag -a v0.1.0 -m "v0.1.0" && git push origin v0.1.0
+```
+
+To build the package locally (output in `dist/`), or to install a released package by hand:
+
+```bash
+make deb VERSION=0.1.0
+sudo apt install ./fleet-healthcheck_0.1.0_all.deb
+```
+
+Builds are reproducible: file timestamps come from the last commit
+(`SOURCE_DATE_EPOCH`), so the same commit and version always produce the same `.deb`.
+
 ## Ansible collections source
 
 **Decision (2026-12-30):** collections are installed from their upstream Git
