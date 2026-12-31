@@ -34,7 +34,7 @@ ANSIBLE_ARGS ?=
 PLAYBOOK := ansible-playbook $(ANSIBLE_ARGS)
 
 ROLES_WITH_MOLECULE = $(patsubst roles/%/molecule/default/,%,$(wildcard roles/*/molecule/default/))
-SHELL_SCRIPTS = $(shell find scripts healthcheck packaging -type f -name '*.sh' 2>/dev/null | sort)
+SHELL_SCRIPTS = $(shell find scripts healthcheck packaging -type f \( -name '*.sh' -o -name '*.bash' -o -name '*.bats' \) 2>/dev/null | sort)
 
 .PHONY: help venv deps keys vault-pass \
 	lab-up lab-down lab-inventory \
