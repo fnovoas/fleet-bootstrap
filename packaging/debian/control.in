@@ -1,0 +1,11 @@
+Package: fleet-healthcheck
+Version: @DEB_VERSION@
+Architecture: all
+Maintainer: fnovoas <fnovoas@users.noreply.github.com>
+Installed-Size: @INSTALLED_SIZE@
+Depends: bash, coreutils, procps, iputils-ping, bind9-dnsutils | dnsutils, systemd
+Section: admin
+Priority: optional
+Homepage: https://github.com/fnovoas/fleet-bootstrap
+Description: Fleet host health check (disk, memory, services, DNS, network)
+ Runs pass/fail checks and exits non-zero on failure. Part of fleet-bootstrap.
