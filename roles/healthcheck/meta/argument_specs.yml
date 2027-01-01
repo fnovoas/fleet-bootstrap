@@ -1,0 +1,77 @@
+---
+argument_specs:
+  main:
+    short_description: Install and configure the fleet-healthcheck package
+    options:
+      healthcheck_version:
+        type: str
+        default: "0.1.0"
+        description: Package version to install, a release tag without the leading "v".
+      healthcheck_repo:
+        type: str
+        default: fnovoas/fleet-bootstrap
+        description: GitHub repository (owner/name) that publishes the releases.
+      healthcheck_install_source:
+        type: str
+        choices: [release, local]
+        default: release
+        description: Install from the GitHub release or from a .deb on the controller.
+      healthcheck_local_deb:
+        type: str
+        default: ""
+        description: Path on the controller of the .deb to install when the source is "local".
+      healthcheck_base_url:
+        type: str
+        default: "https://github.com/{{ healthcheck_repo }}/releases/download/v{{ healthcheck_version }}"
+        description: Base URL of the release assets (the .deb and SHA256SUMS).
+      healthcheck_cache_dir:
+        type: path
+        default: /var/cache/fleet-healthcheck
+        description: Directory on the host where the .deb is stored.
+      healthcheck_disk_mounts:
+        type: list
+        elements: str
+        default: ["/"]
+        description: Mount points (or paths) whose file system usage is checked.
+      healthcheck_disk_max_used_pct:
+        type: int
+        default: 85
+        description: Maximum disk usage, in percent.
+      healthcheck_mem_min_available_pct:
+        type: int
+        default: 10
+        description: Minimum available memory, in percent of the total.
+      healthcheck_services:
+        type: list
+        elements: str
+        default: [ssh, chrony, ufw]
+        description: systemd units that must be active.
+      healthcheck_dns_names:
+        type: list
+        elements: str
+        default: [github.com, ubuntu.com]
+        description: Names that must resolve through getent and dig.
+      healthcheck_dns_server:
+        type: str
+        default: ""
+        description: DNS server for dig. Empty uses the system resolver.
+      healthcheck_ping_targets:
+        type: list
+        elements: str
+        default: []
+        description: >-
+          Hosts to ping. Empty means the default gateway plus every peer in
+          healthcheck_ping_peer_groups.
+      healthcheck_ping_peer_groups:
+        type: list
+        elements: str
+        default: [fleet, awx]
+        description: Inventory groups whose hosts are pinged when healthcheck_ping_targets is empty.
+      healthcheck_ping_count:
+        type: int
+        default: 2
+        description: Echo requests sent to each target.
+      healthcheck_ping_timeout:
+        type: int
+        default: 2
+        description: Seconds to wait for each reply.

@@ -1,0 +1,37 @@
+---
+# Package version to install (a release tag of this repository without the "v").
+healthcheck_version: "0.1.0"
+# GitHub repository that publishes the release assets.
+healthcheck_repo: fnovoas/fleet-bootstrap
+# Where the package comes from: "release" (GitHub release) or "local" (a .deb on
+# the controller, used by Molecule and CI).
+healthcheck_install_source: release
+# Path on the controller of the .deb to install when the source is "local".
+healthcheck_local_deb: ""
+healthcheck_base_url: "https://github.com/{{ healthcheck_repo }}/releases/download/v{{ healthcheck_version }}"
+# Where the downloaded or copied .deb is kept on the host.
+healthcheck_cache_dir: /var/cache/fleet-healthcheck
+
+# --- Settings written to /etc/fleet-healthcheck/healthcheck.conf ---
+healthcheck_disk_mounts:
+  - /
+healthcheck_disk_max_used_pct: 85
+healthcheck_mem_min_available_pct: 10
+# systemd units that must be active. Group vars add the units of each tier.
+healthcheck_services:
+  - ssh
+  - chrony
+  - ufw
+healthcheck_dns_names:
+  - github.com
+  - ubuntu.com
+# Empty: dig uses the system resolver.
+healthcheck_dns_server: ""
+# Hosts to ping. Empty: the default gateway plus every peer in
+# healthcheck_ping_peer_groups (other than the host itself).
+healthcheck_ping_targets: []
+healthcheck_ping_peer_groups:
+  - fleet
+  - awx
+healthcheck_ping_count: 2
+healthcheck_ping_timeout: 2

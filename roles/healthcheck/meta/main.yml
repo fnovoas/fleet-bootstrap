@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: healthcheck
+  namespace: fnovoas
+  author: fnovoas
+  description: Install and configure the fleet-healthcheck package
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+  galaxy_tags:
+    - healthcheck
+    - monitoring
+dependencies: []
