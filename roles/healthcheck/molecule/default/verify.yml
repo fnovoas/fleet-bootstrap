@@ -1,0 +1,50 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read the installed package version
+      ansible.builtin.command: dpkg-query -W -f=${Version} fleet-healthcheck
+      register: healthcheck_verify_pkg
+      changed_when: false
+
+    - name: Read the command version
+      ansible.builtin.command: fleet-healthcheck -V
+      register: healthcheck_verify_cli
+      changed_when: false
+
+    - name: Read the configuration
+      ansible.builtin.slurp:
+        src: /etc/fleet-healthcheck/healthcheck.conf
+      register: healthcheck_verify_conf
+
+    - name: Check the package and the configuration
+      vars:
+        healthcheck_verify_text: "{{ healthcheck_verify_conf.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - healthcheck_verify_pkg.stdout == '0.0.0~ci'
+          - healthcheck_verify_cli.stdout == 'fleet-healthcheck 0.0.0-ci'
+          - "'SERVICES=\"systemd-journald\"' in healthcheck_verify_text"
+          - "'DNS_NAMES=\"\"' in healthcheck_verify_text"
+          - "'DISK_MAX_USED_PCT=85' in healthcheck_verify_text"
+          # No explicit targets: the default gateway is pinged.
+          - "('PING_TARGETS=\"' ~ ansible_facts.default_ipv4.gateway ~ '\"') in healthcheck_verify_text"
+
+    - name: Run the health check
+      ansible.builtin.command: fleet-healthcheck --json
+      register: healthcheck_verify_run
+      changed_when: false
+      failed_when: healthcheck_verify_run.rc not in [0, 1]
+
+    - name: Check that every check passed
+      vars:
+        healthcheck_verify_result: "{{ healthcheck_verify_run.stdout | from_json }}"
+      ansible.builtin.assert:
+        that:
+          - healthcheck_verify_run.rc == 0
+          - healthcheck_verify_result.status == 'PASS'
+          - healthcheck_verify_result.summary.failed == 0
+          - healthcheck_verify_result.summary.total == 4
+        fail_msg: "{{ healthcheck_verify_run.stdout }}"

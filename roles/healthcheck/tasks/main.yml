@@ -1,0 +1,55 @@
+---
+- name: Check the install source
+  ansible.builtin.assert:
+    that:
+      - healthcheck_install_source in ['release', 'local']
+      - healthcheck_install_source != 'local' or healthcheck_local_deb | length > 0
+    fail_msg: >-
+      healthcheck_install_source must be "release" or "local", and "local" needs
+      healthcheck_local_deb.
+    quiet: true
+
+- name: Create the package cache directory
+  ansible.builtin.file:
+    path: "{{ healthcheck_cache_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the package from the GitHub release
+  when: healthcheck_install_source == 'release'
+  ansible.builtin.get_url:
+    url: "{{ healthcheck_base_url }}/fleet-healthcheck_{{ healthcheck_version }}_all.deb"
+    dest: "{{ healthcheck_cache_dir }}/fleet-healthcheck_{{ healthcheck_version }}_all.deb"
+    checksum: "sha256:{{ healthcheck_base_url }}/SHA256SUMS"
+    owner: root
+    group: root
+    mode: "0644"
+  register: healthcheck_download
+
+- name: Copy the local package
+  when: healthcheck_install_source == 'local'
+  ansible.builtin.copy:
+    src: "{{ healthcheck_local_deb }}"
+    dest: "{{ healthcheck_cache_dir }}/{{ healthcheck_local_deb | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: healthcheck_copy
+
+- name: Install the package
+  ansible.builtin.apt:
+    deb: >-
+      {{ healthcheck_download.dest if healthcheck_install_source == 'release'
+         else healthcheck_copy.dest }}
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Write the configuration
+  ansible.builtin.template:
+    src: healthcheck.conf.j2
+    dest: /etc/fleet-healthcheck/healthcheck.conf
+    owner: root
+    group: root
+    mode: "0644"

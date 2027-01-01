@@ -1,0 +1,24 @@
+{{ ansible_managed | comment }}
+# fleet-healthcheck configuration. See healthcheck.conf.example in the repository.
+{% set healthcheck_gateway = ansible_facts.default_ipv4.gateway | default('') %}
+{% set healthcheck_ns = namespace(peers=[]) %}
+{% for group_name in healthcheck_ping_peer_groups %}
+{%   for peer in groups[group_name] | default([]) if peer != inventory_hostname %}
+{%     set healthcheck_ns.peers = healthcheck_ns.peers + [hostvars[peer].ansible_host | default(peer)] %}
+{%   endfor %}
+{% endfor %}
+{% if healthcheck_ping_targets | length > 0 %}
+{%   set healthcheck_targets = healthcheck_ping_targets %}
+{% else %}
+{%   set healthcheck_targets = ([healthcheck_gateway] + healthcheck_ns.peers) | select | unique | list %}
+{% endif %}
+
+DISK_MOUNTS="{{ healthcheck_disk_mounts | join(' ') }}"
+DISK_MAX_USED_PCT={{ healthcheck_disk_max_used_pct }}
+MEM_MIN_AVAILABLE_PCT={{ healthcheck_mem_min_available_pct }}
+SERVICES="{{ healthcheck_services | join(' ') }}"
+DNS_NAMES="{{ healthcheck_dns_names | join(' ') }}"
+DNS_SERVER="{{ healthcheck_dns_server }}"
+PING_TARGETS="{{ healthcheck_targets | join(' ') }}"
+PING_COUNT={{ healthcheck_ping_count }}
+PING_TIMEOUT={{ healthcheck_ping_timeout }}

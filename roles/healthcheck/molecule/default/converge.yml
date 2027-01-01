@@ -1,0 +1,34 @@
+---
+# Installs the package from a local .deb. CI passes the one built by the
+# healthcheck job through HEALTHCHECK_DEB; locally it is built on first use.
+- name: Build the package on the controller if needed
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    healthcheck_repo_root: "{{ lookup('ansible.builtin.env', 'MOLECULE_PROJECT_DIRECTORY') }}/../.."
+  tasks:
+    - name: Build dist/fleet-healthcheck_0.0.0-ci_all.deb
+      when: lookup('ansible.builtin.env', 'HEALTHCHECK_DEB') | length == 0
+      ansible.builtin.command:
+        cmd: packaging/build-deb.sh 0.0.0-ci
+        chdir: "{{ healthcheck_repo_root }}"
+        creates: "{{ healthcheck_repo_root }}/dist/fleet-healthcheck_0.0.0-ci_all.deb"
+
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    healthcheck_install_source: local
+    healthcheck_local_deb: >-
+      {{ lookup('ansible.builtin.env', 'HEALTHCHECK_DEB')
+         or lookup('ansible.builtin.env', 'MOLECULE_PROJECT_DIRECTORY')
+            ~ '/../../dist/fleet-healthcheck_0.0.0-ci_all.deb' }}
+    # Checks that pass in the test container without depending on the network
+    # beyond the container's gateway.
+    healthcheck_services:
+      - systemd-journald
+    healthcheck_dns_names: []
+  roles:
+    - role: healthcheck

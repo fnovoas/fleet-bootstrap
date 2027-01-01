@@ -84,6 +84,27 @@ sourced, so it can never run commands. Unknown keys and invalid values make
 `fleet-healthcheck` exit with code 2. The package marks it as a conffile, so local edits
 survive upgrades.
 
+### Fleet health report
+
+```bash
+make healthcheck
+```
+
+[`playbooks/healthcheck.yml`](playbooks/healthcheck.yml) uses the
+[`healthcheck`](roles/healthcheck/README.md) role to install the package from the GitHub
+release and configure it on every host. It then runs `fleet-healthcheck --json` on each
+host and writes an aggregated report:
+
+- **Report files:** `reports/healthcheck-<UTC time>.md` (a table of checks × hosts,
+  plus the failures) and the same data as `.json`.
+- **Console:** a one-line summary per host.
+- **AWX:** the report is published with `set_stats`, so it appears in the job's
+  artifacts.
+
+If any host fails a check, or `fleet-healthcheck` cannot run on it, the report marks
+that host and the playbook fails at the end. A scheduled run then shows the problem as
+a failed job.
+
 Tests use [bats](https://github.com/bats-core/bats-core) with stubbed `df`, `free`,
 `systemctl`, `getent`, `dig` and `ping`, so they run anywhere without touching the host:
 
