@@ -3,3 +3,10 @@ ufw_rules:
   - port: "80"
     proto: tcp
     comment: HTTP (nginx)
+
+# The web tier also runs nginx.
+healthcheck_services:
+  - ssh
+  - chrony
+  - ufw
+  - nginx

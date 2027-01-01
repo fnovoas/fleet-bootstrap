@@ -1,0 +1,124 @@
+---
+# Install or update fleet-healthcheck on every managed host, run it, and write
+# an aggregated pass/fail report to reports/. The playbook fails at the end if
+# any host did not pass, so a scheduled run makes problems visible.
+
+- name: Install the health check
+  hosts: fleet:awx
+  become: true
+  roles:
+    - role: healthcheck
+
+- name: Run the health check
+  hosts: fleet:awx
+  become: false
+  gather_facts: false
+  tasks:
+    # Exit code 1 means a check failed: that is a result, not an error. Other
+    # exit codes are recorded as errors so the report is still written.
+    - name: Run fleet-healthcheck
+      ansible.builtin.command: fleet-healthcheck --json
+      register: healthcheck_run
+      changed_when: false
+      failed_when: false
+
+    - name: Store the result
+      when: healthcheck_run.rc in [0, 1]
+      ansible.builtin.set_fact:
+        healthcheck_result: "{{ healthcheck_run.stdout | from_json }}"
+
+    - name: Store the error
+      when: healthcheck_run.rc not in [0, 1]
+      ansible.builtin.set_fact:
+        healthcheck_error: >-
+          fleet-healthcheck exited with code {{ healthcheck_run.rc }}:
+          {{ healthcheck_run.stderr | default('') | trim }}
+
+- name: Write the fleet health report
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    healthcheck_report_hosts: "{{ groups['fleet'] | default([]) | union(groups['awx'] | default([])) | sort }}"
+    healthcheck_report_dir: "{{ playbook_dir }}/../reports"
+  tasks:
+    # set_fact evaluates now() once, so both report files share the same stamp.
+    - name: Fix the report time stamp
+      ansible.builtin.set_fact:
+        healthcheck_report_stamp: "{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}"
+        healthcheck_report_generated: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
+
+    - name: Collect the result of every host
+      vars:
+        healthcheck_host_result: "{{ hostvars[item].healthcheck_result | default(none) }}"
+        healthcheck_host_row: >-
+          {{ {'host': item,
+              'status': healthcheck_host_result.status,
+              'version': healthcheck_host_result.version,
+              'timestamp': healthcheck_host_result.timestamp,
+              'summary': healthcheck_host_result.summary,
+              'checks': healthcheck_host_result.checks,
+              'error': ''}
+             if healthcheck_host_result is not none else
+             {'host': item,
+              'status': 'ERROR',
+              'version': '',
+              'timestamp': '',
+              'summary': {'total': 0, 'passed': 0, 'failed': 0},
+              'checks': [],
+              'error': hostvars[item].healthcheck_error
+                       | default('no result: the host was unreachable or an earlier task failed')} }}
+      ansible.builtin.set_fact:
+        healthcheck_report_rows: "{{ healthcheck_report_rows | default([]) + [healthcheck_host_row] }}"
+      loop: "{{ healthcheck_report_hosts }}"
+
+    - name: Build the report
+      ansible.builtin.set_fact:
+        healthcheck_report:
+          generated: "{{ healthcheck_report_generated }}"
+          status: "{{ 'PASS' if healthcheck_report_rows | rejectattr('status', 'eq', 'PASS') | list | length == 0 else 'FAIL' }}"
+          hosts: "{{ healthcheck_report_rows }}"
+
+    - name: Create the reports directory
+      ansible.builtin.file:
+        path: "{{ healthcheck_report_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Write the Markdown report
+      ansible.builtin.template:
+        src: healthcheck-report.md.j2
+        dest: "{{ healthcheck_report_dir }}/healthcheck-{{ healthcheck_report_stamp }}.md"
+        mode: "0644"
+
+    - name: Write the JSON report
+      ansible.builtin.copy:
+        content: "{{ healthcheck_report | to_nice_json }}\n"
+        dest: "{{ healthcheck_report_dir }}/healthcheck-{{ healthcheck_report_stamp }}.json"
+        mode: "0644"
+
+    - name: Show the summary
+      ansible.builtin.debug:
+        msg: |-
+          Fleet health: {{ healthcheck_report.status }} (reports/healthcheck-{{ healthcheck_report_stamp }}.md)
+          {% for row in healthcheck_report.hosts %}
+          {{ row.host }}: {{ row.status }} ({{ row.summary.passed }}/{{ row.summary.total }})
+          {%- for check in row.checks if check.status != 'PASS' %} {{ check.name }}{% endfor %}
+          {{- (' ' ~ row.error) if row.error else '' }}
+          {% endfor %}
+
+    # Exposes the aggregated report as artifacts of the job in AWX.
+    - name: Publish the report as job statistics
+      ansible.builtin.set_stats:
+        data:
+          healthcheck_report: "{{ healthcheck_report }}"
+        per_host: false
+
+    - name: Fail if any host did not pass
+      when: healthcheck_report.status != 'PASS'
+      ansible.builtin.fail:
+        msg: >-
+          Health check failed on:
+          {{ healthcheck_report.hosts | rejectattr('status', 'eq', 'PASS') | map(attribute='host') | join(', ') }}.
+          See reports/healthcheck-{{ healthcheck_report_stamp }}.md.

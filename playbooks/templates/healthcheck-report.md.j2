@@ -1,0 +1,42 @@
+# Fleet health report
+
+- Generated: {{ healthcheck_report.generated }}
+- Result: **{{ healthcheck_report.status }}**
+
+## Hosts
+
+| Host | Status | Passed | Version | Checked at |
+|---|---|---|---|---|
+{% for row in healthcheck_report.hosts %}
+| {{ row.host }} | {{ '**' ~ row.status ~ '**' if row.status != 'PASS' else row.status }} | {{ row.summary.passed }}/{{ row.summary.total }} | {{ row.version or '-' }} | {{ row.timestamp or '-' }} |
+{% endfor %}
+
+## Checks
+
+{% set check_names = healthcheck_report.hosts | map(attribute='checks') | flatten | map(attribute='name') | unique | list %}
+| Check | {{ healthcheck_report.hosts | map(attribute='host') | join(' | ') }} |
+|---|{% for _ in healthcheck_report.hosts %}---|{% endfor %}
+
+{% for name in check_names %}
+| `{{ name }}` |{% for row in healthcheck_report.hosts %}{% set check = row.checks | selectattr('name', 'eq', name) | first | default({}) %} {{ ('**' ~ check.status ~ '**') if check.status | default('') == 'FAIL' else check.status | default('-') }} |{% endfor %}
+
+{% endfor %}
+
+`-`: the check does not apply to that host.
+
+## Failures
+
+{% set ns = namespace(found=false) %}
+{% for row in healthcheck_report.hosts %}
+{%   if row.error %}
+{%     set ns.found = true %}
+- **{{ row.host }}**: {{ row.error | replace('|', '\\|') }}
+{%   endif %}
+{%   for check in row.checks if check.status != 'PASS' %}
+{%     set ns.found = true %}
+- **{{ row.host }}** `{{ check.name }}`: {{ check.detail | replace('|', '\\|') }}
+{%   endfor %}
+{% endfor %}
+{% if not ns.found %}
+None.
+{% endif %}
